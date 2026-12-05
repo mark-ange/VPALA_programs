@@ -1,0 +1,26 @@
+name: classroom_monitor
+description: LDCU Classroom Monitor mobile app.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  file_picker: ^10.2.0
+  intl: ^0.20.2
+  shared_preferences: ^2.5.3
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/liceo-logo.png

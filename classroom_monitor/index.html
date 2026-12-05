@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="">
+  <meta name="description" content="Classroom monitoring reports for Liceo de Cagayan University.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Classroom Monitor">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>Classroom Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --radius: 18px;
+      --font: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      font: 15px/1.5 var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+    .liceo-logo {
+      position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; overflow: hidden;
+      width: var(--logo-size); height: var(--logo-size); border: 1px solid var(--color-line);
+      border-radius: 50%; color: var(--color-brand); background: var(--color-gold-soft);
+    }
+    .liceo-logo--small { --logo-size: 38px; }
+    .liceo-logo--medium { --logo-size: 62px; }
+    .liceo-logo--large { --logo-size: 116px; }
+    .liceo-logo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+    .liceo-logo img { visibility: hidden; }
+    .liceo-logo.has-logo img { visibility: visible; }
+    .liceo-logo__fallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--logo-size) * .22); font-weight: 800; letter-spacing: -.08em; }
+    .liceo-logo.has-logo .liceo-logo__fallback { display: none; }
+    .splash-screen {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      color: var(--color-inverse); background: var(--color-login-background);
+      text-align: center; transition: opacity .35s ease, visibility .35s ease;
+    }
+    .splash-screen.is-hidden { visibility: hidden; opacity: 0; }
+    .splash-content { display: grid; justify-items: center; gap: 12px; padding: 24px; animation: enter .6s ease both; }
+    .splash-content .liceo-logo { --logo-size: 124px; }
+    .splash-title { margin: 0; font: 400 clamp(32px, 6vw, 52px)/1.08 var(--display); }
+    .splash-university { color: var(--color-inverse-muted); font-size: 13px; }
+    .splash-motto { margin-top: 2px; color: var(--color-inverse-gold); font: italic 17px var(--display); }
+    .splash-footer { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); color: var(--color-inverse-faint); font-size: 10px; }
+    body.logged-out .rail, body.logged-out .topbar, body.logged-out .mobile-nav { display: none !important; }
+    body.logged-out .main {
+      display: grid; place-items: center; width: 100%; min-height: 100vh; margin: 0;
+      padding: 24px; background: var(--color-login-background);
+    }
+    body.logged-out .page { width: min(100%, 430px); margin: 0; }
+    .login-card { padding: clamp(24px, 6vw, 38px); border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-surface); box-shadow: var(--shadow); text-align: center; }
+    .login-card .liceo-logo { --logo-size: 98px; margin-bottom: 12px; }
+    .login-card h1 { font-size: 34px; }
+    .login-card .intro { margin: 8px 0 21px; }
+    .login-university { margin: 8px 0 3px; color: var(--color-maroon-text); font-size: 13px; font-weight: 700; }
+    .login-motto { margin: 0 0 19px; color: var(--color-gold-dark); font: italic 15px var(--display); }
+    .login-form { text-align: left; }
+    .login-form .primary { width: 100%; margin-top: 15px; }
+    .login-footer { margin: 19px 0 0; color: var(--color-quiet-text); font-size: 10px; }
+    .letterhead { display: flex; align-items: center; gap: 14px; padding: 15px 0 13px; }
+    .letterhead .liceo-logo { --logo-size: 58px; }
+    .letterhead-copy { min-width: 0; }
+    .letterhead-name { color: var(--color-brand-dark); font-size: 15px; font-weight: 800; letter-spacing: .035em; line-height: 1.25; }
+    .letterhead-address { margin-top: 3px; color: var(--color-soft-text); font-size: 10px; line-height: 1.4; }
+    .letterhead-rules { display: grid; gap: 2px; }
+    .letterhead-rule--maroon { height: 3px; background: var(--color-maroon-rule); }
+    .letterhead-rule--gold { height: 1px; background: var(--color-gold-rule); }
+    .letterhead-title { margin: 13px 0 0; color: var(--color-brand-dark); font: 700 14px/1.35 var(--font); letter-spacing: .035em; text-align: center; }
+    .about-hero { display: flex; align-items: center; gap: 18px; padding: 20px; border-radius: var(--radius); color: var(--color-inverse); background: var(--color-brand-dark); }
+    .about-hero .liceo-logo { --logo-size: 90px; border-color: var(--color-gold); }
+    .about-hero h1 { color: var(--color-inverse); font-size: clamp(25px, 4vw, 36px); }
+    .about-tagline { margin: 7px 0 3px; color: var(--color-inverse-muted); font-size: 12px; }
+    .about-motto { margin: 0; color: var(--color-inverse-gold); font: italic 14px var(--display); }
+    .about-accordion { display: grid; gap: 9px; margin-top: 15px; }
+    .about-accordion details { overflow: hidden; border: 1px solid var(--color-line); border-radius: 13px; background: var(--color-surface); }
+    .about-accordion summary { position: relative; padding: 15px 43px 15px 16px; color: var(--color-brand-dark); font-size: 13px; font-weight: 700; cursor: pointer; list-style: none; }
+    .about-accordion summary::-webkit-details-marker { display: none; }
+    .about-accordion summary::after { position: absolute; top: 50%; right: 17px; content: "+"; color: var(--color-gold-dark); font-size: 20px; transform: translateY(-53%); }
+    .about-accordion details[open] summary::after { content: "−"; }
+    .statement-content { padding: 0 16px 16px; color: var(--color-soft-text); font-size: 12px; line-height: 1.65; }
+    .about-accordion details[open] .statement-content { animation: enter .2s ease both; }
+    .values-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .value-chip { padding: 8px 12px; border: 1px solid var(--color-gold); border-radius: 999px; color: var(--color-brand-dark); background: var(--color-gold-soft); font-size: 11px; font-weight: 700; }
+    .contact-card { margin-top: 15px; padding: 18px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }
+    .contact-card p { margin: 7px 0 0; color: var(--color-soft-text); font-size: 12px; line-height: 1.55; }
+    .about-back { margin-bottom: 10px; }
+    .shell { min-height: 100vh; display: flex; }
+    .rail {
+      position: fixed; inset: 0 auto 0 0; z-index: 4;
+      display: flex; flex-direction: column;
+      width: 248px; padding: 27px 19px 20px;
+      color: var(--color-inverse); background: var(--color-brand-dark);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 1px 9px 35px; }
+    .brand-name { font-size: 15px; font-weight: 720; letter-spacing: -.3px; }
+    .brand-caption { margin-top: 1px; color: var(--color-inverse-muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .rail-label { padding: 0 11px; margin: 0 0 9px; color: var(--color-inverse-soft); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px;
+      border: 0; border-radius: 11px; color: var(--color-inverse-muted); background: transparent;
+      text-align: left; font-size: 13px; transition: background .2s, color .2s;
+    }
+    .nav button:hover { color: var(--color-white); background: var(--color-transparent-white-7); }
+    .nav button.active { color: var(--color-inverse-gold); background: var(--color-nav-active); }
+    .nav svg { width: 18px; height: 18px; opacity: .9; }
+    .rail-spacer { flex: 1; }
+    .rail-note { padding: 16px 14px; border: 1px solid var(--color-transparent-white-12); border-radius: 14px; background: var(--color-transparent-white-5); }
+    .rail-note strong { display: block; margin-bottom: 4px; color: var(--color-inverse); font-size: 12px; font-weight: 600; }
+    .rail-note span { color: var(--color-inverse-muted); font-size: 11px; line-height: 1.55; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 20px 8px 0; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--color-ink); background: var(--color-gold-pale); font-family: var(--display); font-size: 15px; }
+    .profile-name { color: var(--color-inverse); font-size: 12px; font-weight: 600; }
+    .profile-role { color: var(--color-inverse-soft); font-size: 10px; }
+    .main { width: min(100% - 248px, 1120px); margin-left: 248px; padding: 27px 46px 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-bottom: 36px; }
+    .crumb { color: var(--color-muted); font-size: 12px; }
+    .crumb b { color: var(--color-ink); font-weight: 600; }
+    .top-date { color: var(--color-soft-text); font-size: 12px; }
+    .page { width: min(100%, 790px); margin: 0 auto; animation: enter .36s ease both; }
+    @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--color-maroon-text); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 17px; height: 1px; content: ""; background: var(--color-gold); }
+    h1 { margin: 0; font: 400 clamp(34px, 4vw, 46px)/1.08 var(--display); letter-spacing: -1.2px; }
+    .intro { margin: 11px 0 25px; color: var(--color-muted); font-size: 13px; }
+    .form-actions-top { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .heading-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .text-button { padding: 8px 10px; border: 0; color: var(--color-button-muted); background: transparent; font-size: 12px; }
+    .text-button:hover { color: var(--color-brand); }
+    .card { margin-top: 18px; padding: 23px 25px; border: 1px solid var(--color-card-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .section-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -.1px; }
+    .section-hint { color: var(--color-quiet-text); font-size: 11px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .field label { display: block; margin: 0 0 6px; color: var(--color-soft-text); font-size: 11px; font-weight: 600; }
+    .field input, .field textarea {
+      display: block; width: 100%; min-height: 43px; padding: 10px 12px;
+      border: 1px solid var(--color-input-border); border-radius: 10px; color: var(--color-ink); background: var(--color-input);
+      transition: border-color .16s, box-shadow .16s;
+    }
+    .field input::placeholder, .field textarea::placeholder { color: var(--color-input-placeholder); }
+    .field input:focus, .field textarea:focus { border-color: var(--color-focus-border); box-shadow: 0 0 0 3px var(--color-focus-shadow); outline: none; }
+    .checklist-card { padding: 0; overflow: hidden; }
+    .checklist-head { padding: 21px 25px 17px; border-bottom: 1px solid var(--color-divider); }
+    .checklist-head .section-heading { margin-bottom: 3px; }
+    .progress-wrap { display: flex; align-items: center; gap: 11px; margin-top: 14px; }
+    .progress-track { height: 5px; flex: 1; overflow: hidden; border-radius: 10px; background: var(--color-progress-track); }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--color-progress-fill); transition: width .25s ease; }
+    .progress-copy { min-width: 77px; color: var(--color-quiet-text); font-size: 10px; text-align: right; }
+    .question { display: grid; grid-template-columns: 31px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 14px 25px; border-bottom: 1px solid var(--color-divider); }
+    .question:last-child { border-bottom: 0; }
+    .question-num { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; color: var(--color-question-number); background: var(--color-question-number-bg); font-size: 11px; font-weight: 650; }
+    .question-text { font-size: 12px; font-weight: 570; line-height: 1.4; }
+    .question-comment { display: none; grid-column: 2 / 4; width: 100%; min-height: 36px !important; padding: 8px 10px !important; }
+    .question.has-comment { grid-template-rows: auto auto; }
+    .question.has-comment .question-comment { display: block; }
+    .answers { display: flex; gap: 5px; padding: 3px; border-radius: 11px; background: var(--color-control-bg); }
+    .answer {
+      min-width: 53px; padding: 7px 10px; border: 0; border-radius: 8px; color: var(--color-control-text);
+      background: transparent; font-size: 11px; font-weight: 600; transition: color .16s, background .16s, box-shadow .16s;
+    }
+    .answer:hover { color: var(--color-ink); }
+    .answer.selected.yes { color: var(--color-yes-text); background: var(--color-yes-bg); box-shadow: 0 1px 3px var(--color-yes-shadow); }
+    .answer.selected.no { color: var(--color-no-text); background: var(--color-no-bg); box-shadow: 0 1px 3px var(--color-no-shadow); }
+    .comment-toggle { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 0; border: 0; color: var(--color-quiet-text); background: none; font-size: 10px; }
+    .comment-toggle:hover { color: var(--color-brand); }
+    .comment-toggle svg { width: 12px; height: 12px; }
+    .summary-card .field textarea { min-height: 72px; resize: vertical; }
+    .summary-card .fields { grid-template-columns: 1fr; }
+    .action-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding-bottom: 8px; }
+    .save-note { color: var(--color-quiet-text); font-size: 11px; }
+    .primary {
+      display: inline-flex; justify-content: center; align-items: center; gap: 9px;
+      min-height: 45px; padding: 0 19px; border: 0; border-radius: 11px;
+      color: var(--color-inverse); background: var(--color-brand); font-size: 12px; font-weight: 650;
+      box-shadow: 0 5px 13px var(--primary-shadow); transition: transform .16s, background .16s;
+    }
+    .primary:hover { transform: translateY(-1px); background: var(--color-brand-dark); }
+    .primary svg { width: 16px; height: 16px; }
+    .secondary {
+      display: inline-flex; justify-content: center; align-items: center; gap: 7px;
+      min-height: 39px; padding: 0 13px; border: 1px solid var(--color-secondary-border); border-radius: 10px;
+      color: var(--color-secondary-text); background: var(--color-white); font-size: 11px; font-weight: 600;
+    }
+    .secondary:hover { border-color: var(--color-secondary-hover-border); background: var(--color-secondary-hover-bg); }
+    .secondary svg { width: 15px; height: 15px; }
+    .install-button { min-height: 34px; padding: 0 11px; border: 1px solid var(--color-install-border); border-radius: 9px; color: var(--color-brand); background: var(--color-white); font-size: 10px; font-weight: 650; }
+    .install-button[hidden] { display: none; }
+    .install-button:hover { border-color: var(--color-install-hover-border); background: var(--color-install-hover-bg); }
+    .history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toast { position: fixed; z-index: 10; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 9px; padding: 13px 17px; border: 1px solid var(--color-success-border); border-radius: 12px; color: var(--color-success-text); background: var(--color-white); box-shadow: 0 12px 35px var(--color-toast-shadow); font-size: 12px; animation: enter .2s ease both; }
+    .toast[hidden] { display: none; }
+
+    .dashboard-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0; }
+    .stat { padding: 17px; border: 1px solid var(--color-stat-border); border-radius: 14px; background: var(--color-white); }
+    .stat span { display: block; color: var(--color-empty-text); font-size: 10px; }
+    .stat strong { display: block; margin-top: 4px; font: 400 28px/1.1 var(--display); }
+    .report-list { display: grid; gap: 10px; margin-top: 19px; }
+    .report-row { display: flex; align-items: center; gap: 13px; padding: 15px; border: 1px solid var(--color-report-border); border-radius: 13px; background: var(--color-white); }
+    .report-icon { width: 37px; height: 37px; display: grid; place-items: center; flex: 0 0 37px; border-radius: 11px; color: var(--color-report-icon-text); background: var(--color-report-icon-bg); }
+    .report-icon svg { width: 18px; height: 18px; }
+    .report-info { min-width: 0; flex: 1; }
+    .report-info strong { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .report-info span { color: var(--color-report-muted); font-size: 10px; }
+    .report-score { color: var(--color-score-text); font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .empty { padding: 30px 18px; border: 1px dashed var(--color-empty-border); border-radius: 14px; color: var(--color-empty-text); background: var(--color-transparent-white-50); font-size: 12px; text-align: center; }
+    .empty strong { display: block; margin-bottom: 4px; color: var(--color-empty-strong); }
+    .detail-row { border-color: var(--color-line); }
+    .detail-row .question-num { background: var(--color-white); }
+    .detail-answer { font-size: 11px; font-weight: 650; }
+    .detail-answer.yes { color: var(--color-detail-yes); }
+    .detail-answer.no { color: var(--color-detail-no); }
+    .detail-comment { grid-column: 2 / 4; margin-top: -6px; color: var(--color-report-muted); font-size: 11px; font-style: italic; }
+    .notice { margin-top: 16px; padding: 12px 14px; border-radius: 10px; color: var(--color-notice-text); background: var(--color-notice-bg); font-size: 11px; }
+    .mobile-brand, .mobile-nav { display: none; }
+
+    @media (max-width: 900px) {
+      .main { padding-right: 28px; padding-left: 28px; }
+    }
+    @media (max-width: 700px) {
+      body { background: var(--color-paper); }
+      .rail { display: none; }
+      .main { width: 100%; margin: 0; padding: 0 17px 220px; }
+      .topbar { min-height: 48px; margin: 0 -17px 26px; padding: 0 18px; border-bottom: 1px solid var(--color-mobile-border); background: var(--color-transparent-white-82); }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; color: var(--color-brand-dark); font-size: 12px; font-weight: 700; }
+      .mobile-brand .liceo-logo { --logo-size: 27px; }
+      .crumb { display: none; }
+      .top-date { font-size: 10px; }
+      .page { width: 100%; }
+      .heading-row { align-items: flex-start; flex-wrap: wrap; }
+      .history-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .history-actions #new-from-history { grid-column: 1 / -1; }
+      h1 { font-size: 36px; }
+      .intro { margin-bottom: 19px; font-size: 12px; }
+      .card { margin-top: 13px; padding: 18px 16px; border-radius: 15px; }
+      .checklist-card { padding: 0; }
+      .checklist-head { padding: 17px 16px 14px; }
+      .section-hint { font-size: 10px; text-align: right; }
+      .fields { gap: 12px 10px; }
+      .field label { font-size: 10px; }
+      .field input, .field textarea { min-height: 42px; padding: 10px; font-size: 13px; }
+      .question { grid-template-columns: 25px minmax(0,1fr); gap: 8px 10px; padding: 13px 15px; }
+      .question-num { width: 24px; height: 24px; border-radius: 8px; font-size: 10px; }
+      .question-text { font-size: 12px; }
+      .answers { grid-column: 2; justify-self: start; margin-top: 1px; }
+      .answer { min-width: 58px; padding: 7px 12px; }
+      .comment-toggle { grid-column: 2; justify-self: start; margin-top: -3px; }
+      .question.has-comment .question-comment { grid-column: 2; }
+      .action-bar { position: fixed; z-index: 3; right: 0; bottom: 57px; left: 0; margin: 0; padding: 11px 17px; border-top: 1px solid var(--color-mobile-border); background: var(--color-transparent-white-96); backdrop-filter: blur(12px); }
+      .action-bar .primary { min-height: 42px; flex: 1; }
+      .save-note { max-width: 125px; font-size: 10px; }
+      .mobile-nav { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 7px 18px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--color-input-border); background: var(--color-surface); }
+      .mobile-nav button { display: grid; justify-items: center; gap: 2px; padding: 3px; border: 0; color: var(--color-mobile-muted); background: transparent; font-size: 9px; }
+      .mobile-nav button.active { color: var(--color-brand); }
+      .mobile-nav svg { width: 18px; height: 18px; }
+      .dashboard-stats { gap: 8px; }
+      .stat { padding: 13px 10px; }
+      .stat strong { font-size: 24px; }
+      .report-row { padding: 12px 11px; }
+      .report-score { font-size: 10px; }
+      .toast { right: 16px; bottom: 125px; left: 16px; justify-content: center; }
+      .about-hero { flex-direction: column; align-items: flex-start; }
+      .letterhead { gap: 10px; }
+      .letterhead .liceo-logo { --logo-size: 50px; }
+      .letterhead-name { font-size: 12px; }
+      .letterhead-address { font-size: 9px; }
+    }
+    @media (max-width: 370px) {
+      .main { padding-right: 13px; padding-left: 13px; }
+      .fields { grid-template-columns: 1fr; }
+      .question { padding-right: 12px; padding-left: 12px; }
+      .action-bar { padding-right: 13px; padding-left: 13px; }
+      h1 { font-size: 33px; }
+    }
+    @media print {
+      body { background: var(--color-white); }
+      .rail, .topbar, .mobile-nav, .form-actions-top, .action-bar, .comment-toggle, .secondary, .text-button, .login-page, .splash-screen { display: none !important; }
+      .main { width: 100%; margin: 0; padding: 0; }
+      .page { width: 100%; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .question { break-inside: avoid; }
+      .answers { display: none; }
+      .detail-answer { display: inline; }
+      .letterhead { padding-top: 0; }
+      .letterhead .liceo-logo { --logo-size: 54px; }
+      .letterhead-title { margin-top: 10px; }
+    }
+  </style>
+</head>
+<body class="logged-out">
+  <div class="splash-screen" id="splash-screen" aria-label="Loading Classroom Monitor">
+    <div class="splash-content" id="splash-content"></div>
+    <small class="splash-footer" id="splash-footer"></small>
+  </div>
+  <div class="shell">
+    <aside class="rail" aria-label="Main navigation">
+      <div class="brand">
+        <span id="rail-logo"></span>
+        <div><div class="brand-name" id="rail-app-name"></div><div class="brand-caption" id="rail-tagline"></div></div>
+      </div>
+      <div class="rail-label">Workspace</div>
+      <nav class="nav">
+        <button class="active" data-page="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New report</button>
+        <button data-page="reports" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7z"/><path d="M15 3v6h5M10 13h7M10 17h7"/></svg>Report history <span class="history-count"></span></button>
+        <button data-page="about" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About Liceo</button>
+      </nav>
+      <div class="rail-spacer"></div>
+      <div class="rail-note"><strong id="rail-note-title"></strong><span id="rail-note-copy"></span></div>
+      <div class="profile"><div class="avatar" id="profile-avatar" aria-hidden="true">I</div><div><div class="profile-name" id="profile-name">Inspector</div><div class="profile-role" id="profile-role">Classroom Monitor</div></div></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span id="mobile-logo"></span><span id="mobile-app-name"></span></div>
+        <div class="crumb">Workspace <span aria-hidden="true">/</span> <b id="crumb-label">New report</b></div>
+        <div style="display:flex;align-items:center;gap:9px"><button class="install-button" id="install-app" type="button" hidden>Install app</button><div class="top-date" id="today-label"></div></div>
+      </header>
+      <section id="app" class="page" aria-live="polite"></section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="active" data-page="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New report</span></button>
+    <button data-page="reports" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7z"/><path d="M15 3v6h5M10 13h7M10 17h7"/></svg><span>History</span></button>
+    <button data-page="about" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>About</span></button>
+  </nav>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module">
+    import { liceoInfo, applicationName, universityName, tagline, motto, mottoTranslation, address, coreValues, officialContact } from "./constants/liceoInfo.js";
+    import { LiceoLogo } from "./components/LiceoLogo.js";
+    import { applyTheme } from "./constants/theme.js";
+
+    applyTheme();
+    (() => {
+      const STORAGE_KEY = "room-check-reports-v1";
+      const INSPECTOR_KEY = "liceo-classroom-monitor-inspector-v1";
+      const LOGIN_SESSION_KEY = "liceo-classroom-monitor-login-v1";
+      const items = [
+        "The classroom is free from trash and waste materials.",
+        "The lights are turned off.",
+        "The fan/air conditioning system is turned off.",
+        "Electric outlets are free from unnecessary plug-ins.",
+        "Blackboard/whiteboard is cleaned up.",
+        "Chairs and tables are arranged in an orderly manner.",
+        "Teachers are conducting classes.",
+        "Students stay inside the room beyond class hours."
+      ];
+      const app = document.getElementById("app");
+      const toast = document.getElementById("toast");
+      const installButton = document.getElementById("install-app");
+      const now = new Date();
+      const dateInput = toLocalDate(now);
+      const timeInput = toLocalTime(now);
+      let answers = Array(items.length).fill("");
+      let itemComments = Array(items.length).fill("");
+      let currentPage = "new";
+      let toastTimer;
+      let installPrompt = null;
+      const splash = document.getElementById("splash-screen");
+
+      document.getElementById("today-label").textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      document.title = `${applicationName} — ${universityName}`;
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = applicationName;
+      document.getElementById("rail-logo").innerHTML = LiceoLogo("small");
+      document.getElementById("mobile-logo").innerHTML = LiceoLogo("small");
+      document.getElementById("rail-app-name").textContent = applicationName;
+      document.getElementById("mobile-app-name").textContent = applicationName;
+      document.getElementById("rail-tagline").textContent = tagline;
+      document.getElementById("rail-note-title").textContent = universityName;
+      document.getElementById("rail-note-copy").textContent = tagline;
+      document.getElementById("profile-role").textContent = applicationName;
+      document.getElementById("splash-content").innerHTML = `
+        ${LiceoLogo("large")}
+        <h1 class="splash-title">${escapeHtml(applicationName)}</h1>
+        <div class="splash-university">${escapeHtml(universityName)}</div>
+        <div class="splash-motto">${escapeHtml(motto)}</div>`;
+      document.getElementById("splash-footer").textContent = `© ${universityName}`;
+
+      function toLocalDate(date) {
+        const offset = date.getTimezoneOffset();
+        return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+      }
+      function toLocalTime(date) {
+        return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(11, 16);
+      }
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+      }
+      function loadReports() {
+        try {
+          const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(value) ? value.filter(report => report && typeof report.id === "string" && Array.isArray(report.answers)) : [];
+        } catch (error) {
+          console.error("Could not read saved classroom reports.", error);
+          return [];
+        }
+      }
+      function saveReports(reports) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+          return true;
+        } catch (error) {
+          console.error("Could not save classroom report.", error);
+          showToast("This report couldn’t be saved on this device. Check available storage and try again.");
+          return false;
+        }
+      }
+      function showToast(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 3400);
+      }
+      function savedInspector() {
+        return localStorage.getItem(INSPECTOR_KEY) || "";
+      }
+      function updateInspectorProfile(name) {
+        const inspector = name.trim();
+        document.getElementById("profile-name").textContent = inspector || "Inspector";
+        document.getElementById("profile-avatar").textContent = inspector ? inspector.charAt(0).toUpperCase() : "I";
+      }
+      function letterhead(size = "medium") {
+        return `<div class="letterhead">
+          ${LiceoLogo(size)}
+          <div class="letterhead-copy">
+            <div class="letterhead-name">${escapeHtml(universityName.toUpperCase())}</div>
+            <div class="letterhead-address">${escapeHtml(address)}</div>
+          </div>
+        </div>
+        <div class="letterhead-rules" aria-hidden="true"><div class="letterhead-rule--maroon"></div><div class="letterhead-rule--gold"></div></div>
+        <div class="letterhead-title">CLASSROOM MONITORING SHEET (After Class)</div>`;
+      }
+      function renderLogin() {
+        document.body.classList.add("logged-out");
+        document.body.classList.remove("logged-in");
+        app.innerHTML = `
+          <div class="login-page">
+            <section class="login-card">
+              ${LiceoLogo("large")}
+              <h1>${escapeHtml(applicationName)}</h1>
+              <p class="login-university">${escapeHtml(universityName)}</p>
+              <p class="login-motto">${escapeHtml(motto)}</p>
+              <p class="intro">${escapeHtml(mottoTranslation)}</p>
+              <form id="login-form" class="login-form">
+                <div class="field"><label for="inspector-name">Inspector name</label><input id="inspector-name" name="inspector" autocomplete="name" placeholder="Enter your name" value="${escapeHtml(savedInspector())}" required></div>
+                <button class="primary" type="submit">Continue to classroom checks</button>
+              </form>
+              <p class="login-footer">© ${escapeHtml(universityName)}</p>
+            </section>
+          </div>`;
+        document.getElementById("login-form").addEventListener("submit", event => {
+          event.preventDefault();
+          const inspector = new FormData(event.currentTarget).get("inspector").toString().trim();
+          if (!inspector) {
+            document.getElementById("inspector-name").focus();
+            return;
+          }
+          localStorage.setItem(INSPECTOR_KEY, inspector);
+          sessionStorage.setItem(LOGIN_SESSION_KEY, "1");
+          updateInspectorProfile(inspector);
+          renderForm();
+        });
+      }
+      function startApp() {
+        const inspector = savedInspector();
+        updateInspectorProfile(inspector);
+        window.setTimeout(() => {
+          splash.classList.add("is-hidden");
+          window.setTimeout(() => splash.remove(), 400);
+          if (sessionStorage.getItem(LOGIN_SESSION_KEY) === "1" && inspector) {
+            renderForm();
+          } else {
+            renderLogin();
+          }
+        }, 650);
+      }
+      function isIosDevice() {
+        return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        if (!window.matchMedia("(display-mode: standalone)").matches) installButton.hidden = false;
+      });
+      window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        installButton.hidden = true;
+        showToast(`${applicationName} has been installed.`);
+      });
+      const alreadyInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      installButton.hidden = Boolean(alreadyInstalled);
+      installButton.addEventListener("click", async () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          const choice = await installPrompt.userChoice;
+          if (choice.outcome === "accepted") installButton.hidden = true;
+          installPrompt = null;
+          return;
+        }
+        if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+          showToast(`Open ${applicationName} from localhost or a secure website to install it.`);
+        } else if (isIosDevice()) {
+          showToast("To install: tap Share, then choose “Add to Home Screen”.");
+        } else {
+          showToast("Open your browser menu and choose “Install app” or “Add to Home Screen”.");
+        }
+      });
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.error("Could not register the offline app worker.", error);
+        });
+      }
+      function updateNav() {
+        document.querySelectorAll("[data-page]").forEach(button => button.classList.toggle("active", button.dataset.page === currentPage));
+        const pageTitle = currentPage === "about" ? "About Liceo" : currentPage === "reports" ? "Report history" : "New report";
+        document.getElementById("crumb-label").textContent = pageTitle;
+        const count = loadReports().length;
+        document.querySelectorAll(".history-count").forEach(element => element.textContent = count ? `(${count})` : "");
+      }
+      function renderForm() {
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in");
+        currentPage = "new";
+        window.scrollTo(0, 0);
+        updateNav();
+        app.innerHTML = `
+          <section class="card university-letterhead-card" aria-label="University report letterhead">${letterhead("medium")}</section>
+          <div class="eyebrow">After class · classroom monitoring</div>
+          <div class="heading-row"><div><h1>Classroom report</h1><p class="intro">A quick check-in before the day is done.</p></div><div class="form-actions-top"><button class="text-button" id="reset-form" type="button">Clear form</button></div></div>
+          <form id="report-form" novalidate>
+            <section class="card" aria-labelledby="details-title">
+              <div class="section-heading"><h2 class="section-title" id="details-title">Visit details</h2><span class="section-hint">A few details to get started</span></div>
+              <div class="fields">
+                <div class="field"><label for="report-date">Date</label><input id="report-date" name="date" type="date" value="${dateInput}" required></div>
+                <div class="field"><label for="report-time">Time</label><input id="report-time" name="time" type="time" value="${timeInput}" required></div>
+                <div class="field"><label for="report-campus">Campus</label><input id="report-campus" name="campus" placeholder="e.g. North Campus" autocomplete="organization" required></div>
+                <div class="field"><label for="report-room">Room</label><input id="report-room" name="room" placeholder="e.g. 115" required></div>
+              </div>
+            </section>
+            <section class="card checklist-card" aria-labelledby="checklist-title">
+              <div class="checklist-head">
+                <div class="section-heading"><h2 class="section-title" id="checklist-title">Classroom checklist</h2><span class="section-hint">Choose one for each</span></div>
+                <div class="progress-wrap"><div class="progress-track" role="progressbar" aria-label="Checklist completion" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="0"><div class="progress-fill"></div></div><span class="progress-copy">0 of ${items.length} answered</span></div>
+              </div>
+              <div id="questions">${items.map((item, index) => `
+                <div class="question" data-question="${index}">
+                  <span class="question-num">${String(index + 1).padStart(2, "0")}</span>
+                  <div><div class="question-text">${item}</div><button class="comment-toggle" type="button" data-comment="${index}" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>Add note</button></div>
+                  <div class="answers" role="group" aria-label="Answer for item ${index + 1}">
+                    <button class="answer" type="button" data-answer="yes" data-index="${index}" aria-pressed="false">Yes</button>
+                    <button class="answer" type="button" data-answer="no" data-index="${index}" aria-pressed="false">No</button>
+                  </div>
+                  <input class="field input question-comment" data-item-comment="${index}" aria-label="Note for item ${index + 1}" placeholder="Add a note about this item…" maxlength="300">
+                </div>`).join("")}</div>
+            </section>
+            <section class="card summary-card" aria-labelledby="closing-title">
+              <div class="section-heading"><h2 class="section-title" id="closing-title">Closing notes</h2><span class="section-hint">Anything else to flag?</span></div>
+              <div class="fields">
+                <div class="field"><label for="report-comment">Overall comment</label><textarea id="report-comment" name="comment" placeholder="Add any follow-up details, observations or actions…" maxlength="1000"></textarea></div>
+                <div class="field"><label for="report-inspector">Inspector</label><input id="report-inspector" name="inspector" value="${escapeHtml(savedInspector())}" placeholder="Your name" autocomplete="name" required></div>
+              </div>
+            </section>
+            <div class="action-bar"><span class="save-note">Your report is saved on this device.</span><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save report</button></div>
+          </form>`;
+        answers = Array(items.length).fill("");
+        itemComments = Array(items.length).fill("");
+        document.getElementById("report-form").addEventListener("submit", saveForm);
+        document.getElementById("questions").addEventListener("click", handleQuestionClick);
+        document.getElementById("questions").addEventListener("input", event => {
+          const index = event.target.dataset.itemComment;
+          if (index !== undefined) itemComments[Number(index)] = event.target.value;
+        });
+        document.getElementById("reset-form").addEventListener("click", () => {
+          document.getElementById("report-form").reset();
+          document.getElementById("report-date").value = dateInput;
+          document.getElementById("report-time").value = timeInput;
+          answers = Array(items.length).fill("");
+          itemComments = Array(items.length).fill("");
+          document.querySelectorAll(".answer").forEach(button => { button.classList.remove("selected", "yes", "no"); button.setAttribute("aria-pressed", "false"); });
+          document.querySelectorAll(".question.has-comment").forEach(question => question.classList.remove("has-comment"));
+          document.querySelectorAll(".comment-toggle").forEach(button => { button.setAttribute("aria-expanded", "false"); button.innerHTML = commentIcon() + "Add note"; });
+          updateProgress();
+        });
+      }
+      function commentIcon() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>';
+      }
+      function handleQuestionClick(event) {
+        const answerButton = event.target.closest("[data-answer]");
+        if (answerButton) {
+          const index = Number(answerButton.dataset.index);
+          const value = answerButton.dataset.answer;
+          answers[index] = answers[index] === value ? "" : value;
+          document.querySelectorAll(`[data-index="${index}"]`).forEach(button => {
+            const selected = button.dataset.answer === answers[index];
+            button.classList.toggle("selected", selected);
+            button.classList.toggle("yes", selected && value === "yes" && button === answerButton);
+            button.classList.toggle("no", selected && value === "no" && button === answerButton);
+            button.setAttribute("aria-pressed", String(selected));
+          });
+          updateProgress();
+          return;
+        }
+        const commentButton = event.target.closest("[data-comment]");
+        if (commentButton) {
+          const index = commentButton.dataset.comment;
+          const question = commentButton.closest(".question");
+          const opening = !question.classList.contains("has-comment");
+          question.classList.toggle("has-comment", opening);
+          commentButton.setAttribute("aria-expanded", String(opening));
+          commentButton.innerHTML = commentIcon() + (opening ? "Hide note" : "Add note");
+          if (opening) question.querySelector(".question-comment").focus();
+        }
+      }
+      function updateProgress() {
+        const count = answers.filter(Boolean).length;
+        const progress = document.querySelector(".progress-track");
+        if (!progress) return;
+        progress.setAttribute("aria-valuenow", String(count));
+        document.querySelector(".progress-fill").style.width = `${count / items.length * 100}%`;
+        document.querySelector(".progress-copy").textContent = `${count} of ${items.length} answered`;
+      }
+      function saveForm(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const missing = answers.findIndex(answer => !answer);
+        if (missing !== -1) {
+          document.querySelector(`[data-question="${missing}"]`).scrollIntoView({ behavior: "smooth", block: "center" });
+          showToast(`Please answer checklist item ${missing + 1} before saving.`);
+          return;
+        }
+        const data = new FormData(form);
+        const report = {
+          id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          date: data.get("date"),
+          time: data.get("time"),
+          campus: String(data.get("campus")).trim(),
+          room: String(data.get("room")).trim(),
+          answers: [...answers],
+          itemComments: [...itemComments],
+          comment: String(data.get("comment")).trim(),
+          inspector: String(data.get("inspector")).trim(),
+          createdAt: new Date().toISOString()
+        };
+        const reports = loadReports();
+        reports.unshift(report);
+        if (!saveReports(reports)) return;
+        showToast("Report saved. Nice work looking after your classroom.");
+        renderHistory();
+      }
+      function formatDate(value) {
+        if (!value) return "Date not set";
+        const parsed = new Date(`${value}T00:00:00`);
+        return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      }
+      function formatTime(value) {
+        if (!value) return "";
+        const parsed = new Date(`2000-01-01T${value}`);
+        return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      }
+      function renderHistory() {
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in");
+        currentPage = "reports";
+        window.scrollTo(0, 0);
+        updateNav();
+        const reports = loadReports();
+        const totalChecks = reports.reduce((sum, report) => sum + report.answers.filter(answer => answer === "yes").length, 0);
+        const attention = reports.reduce((sum, report) => sum + report.answers.filter(answer => answer === "no").length, 0);
+        app.innerHTML = `
+          <div class="eyebrow">Your classroom log</div>
+          <div class="heading-row"><div><h1>Report history</h1><p class="intro">A record of the rooms you’ve checked.</p></div><div class="history-actions"><button class="secondary" id="import-backup" type="button">Import backup</button><button class="secondary" id="export-backup" type="button">Export backup</button><button class="primary" id="new-from-history" type="button">＋ New report</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div></div>
+          <div class="dashboard-stats">
+            <div class="stat"><span>Reports saved</span><strong>${reports.length}</strong></div>
+            <div class="stat"><span>Checks marked yes</span><strong>${totalChecks}</strong></div>
+            <div class="stat"><span>Items to follow up</span><strong>${attention}</strong></div>
+          </div>
+          <section aria-label="Saved reports"><div class="section-heading"><h2 class="section-title">Recent reports</h2><span class="section-hint">${reports.length ? `${reports.length} saved on this device` : "Stored privately on this device"}</span></div>
+            ${reports.length ? `<div class="report-list">${reports.map(report => {
+              const yesCount = report.answers.filter(answer => answer === "yes").length;
+              const noCount = report.answers.filter(answer => answer === "no").length;
+              return `<button type="button" class="report-row" data-open-report="${escapeHtml(report.id)}" style="width:100%;text-align:left">
+                <span class="report-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7z"/><path d="M15 3v6h5M10 13h7M10 17h7"/></svg></span>
+                <span class="report-info"><strong>${escapeHtml(report.campus)} · Room ${escapeHtml(report.room)}</strong><span>${escapeHtml(formatDate(report.date))} · ${escapeHtml(formatTime(report.time))} · ${escapeHtml(report.inspector)}</span></span>
+                <span class="report-score">${yesCount} yes · ${noCount} no</span>
+              </button>`;
+            }).join("")}</div>` : `<div class="empty"><strong>No reports yet.</strong>Your saved classroom checks will show up here.</div>`}
+          </section>`;
+        document.getElementById("new-from-history").addEventListener("click", renderForm);
+        document.getElementById("export-backup").addEventListener("click", exportBackup);
+        document.getElementById("import-backup").addEventListener("click", () => document.getElementById("backup-file").click());
+        document.getElementById("backup-file").addEventListener("change", importBackup);
+        app.querySelectorAll("[data-open-report]").forEach(button => button.addEventListener("click", () => {
+          const report = loadReports().find(item => item.id === button.dataset.openReport);
+          if (report) renderReportDetail(report);
+        }));
+      }
+      function renderAbout() {
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in");
+        currentPage = "about";
+        window.scrollTo(0, 0);
+        updateNav();
+        const contactRows = [
+          officialContact.phone && `<p><strong>Phone:</strong> ${escapeHtml(officialContact.phone)}</p>`,
+          officialContact.email && `<p><strong>Email:</strong> ${escapeHtml(officialContact.email)}</p>`,
+          officialContact.website && `<p><strong>Website:</strong> ${escapeHtml(officialContact.website)}</p>`
+        ].filter(Boolean).join("");
+        app.innerHTML = `
+          <div class="eyebrow">Our university</div>
+          <section class="about-hero">
+            ${LiceoLogo("large")}
+            <div>
+              <h1>${escapeHtml(universityName)}</h1>
+              <p class="about-tagline">${escapeHtml(tagline)}</p>
+              <p class="about-motto">${escapeHtml(motto)} <span>— ${escapeHtml(mottoTranslation)}</span></p>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="statements-title">
+            <div class="section-heading"><h2 class="section-title" id="statements-title">Our direction</h2><span class="section-hint">Tap a statement to expand</span></div>
+            <div class="about-accordion">
+              ${liceoInfo.statements.map(statement => `
+                <details>
+                  <summary>${escapeHtml(statement.title)}</summary>
+                  <div class="statement-content">${statement.value
+                    ? escapeHtml(statement.value)
+                    : `Official ${escapeHtml(statement.title.toLowerCase())} text will appear here after it is added to the university information constants.`}</div>
+                </details>`).join("")}
+            </div>
+          </section>
+          <section class="card" aria-labelledby="values-title">
+            <div class="section-heading"><h2 class="section-title" id="values-title">Core values</h2><span class="section-hint">The values we carry into every classroom</span></div>
+            <div class="values-grid">${coreValues.map((value, index) => `<span class="value-chip" data-value-index="${index}">${escapeHtml(value)}</span>`).join("")}</div>
+          </section>
+          <section class="contact-card" aria-labelledby="contact-title">
+            <h2 class="section-title" id="contact-title">Contact &amp; address</h2>
+            <p><strong>${escapeHtml(universityName)}</strong><br>${escapeHtml(address)}</p>
+            ${contactRows || `<p>Official phone, email, and website details can be added when provided.</p>`}
+          </section>`;
+      }
+      function renderReportDetail(report) {
+        document.body.classList.remove("logged-out");
+        document.body.classList.add("logged-in");
+        currentPage = "reports";
+        window.scrollTo(0, 0);
+        updateNav();
+        app.innerHTML = `
+          <button class="text-button" id="back-history" type="button">← Back to history</button>
+          <section class="card university-letterhead-card" aria-label="University report letterhead">${letterhead("medium")}</section>
+          <div class="eyebrow">Saved classroom report</div>
+          <div class="heading-row"><div><h1>Room ${escapeHtml(report.room)}</h1><p class="intro">${escapeHtml(report.campus)} · ${escapeHtml(formatDate(report.date))} · ${escapeHtml(formatTime(report.time))}</p></div><button class="secondary" id="print-report" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Print / PDF</button></div>
+          <section class="card"><div class="section-heading"><h2 class="section-title">Classroom checklist</h2><span class="section-hint">${report.answers.filter(Boolean).length} of ${items.length} completed</span></div>
+            ${items.map((item, index) => `<div class="question detail-row"><span class="question-num">${String(index + 1).padStart(2, "0")}</span><span class="question-text">${item}</span><span class="detail-answer ${report.answers[index] || ""}">${report.answers[index] ? report.answers[index].toUpperCase() : "—"}</span>${report.itemComments && report.itemComments[index] ? `<span class="detail-comment">${escapeHtml(report.itemComments[index])}</span>` : ""}</div>`).join("")}
+          </section>
+          <section class="card"><div class="section-heading"><h2 class="section-title">Closing notes</h2></div>
+            <p style="margin:0 0 12px;color:var(--color-soft-text);font-size:12px">${report.comment ? escapeHtml(report.comment) : "No additional comments."}</p>
+            <div class="field"><label>Inspector</label><div style="font-size:13px">${escapeHtml(report.inspector)}</div></div>
+          </section>`;
+        document.getElementById("back-history").addEventListener("click", renderHistory);
+        document.getElementById("print-report").addEventListener("click", () => window.print());
+      }
+      document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
+        if (button.dataset.page === "new") renderForm();
+        else if (button.dataset.page === "about") renderAbout();
+        else renderHistory();
+      }));
+      function exportBackup() {
+        const reports = loadReports();
+        if (!reports.length) {
+          showToast("There are no reports to back up yet.");
+          return;
+        }
+        const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), reports }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `classroom-monitor-backup-${toLocalDate(new Date())}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Backup downloaded to this device.");
+      }
+      async function importBackup(event) {
+        const input = event.currentTarget;
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+          const backup = JSON.parse(await file.text());
+          if (!backup || backup.version !== 1 || !Array.isArray(backup.reports)) {
+            showToast(`That file isn’t a ${applicationName} backup.`);
+            return;
+          }
+          const validReports = backup.reports.filter(report =>
+            report && typeof report.id === "string" &&
+            typeof report.date === "string" && typeof report.time === "string" &&
+            typeof report.campus === "string" && typeof report.room === "string" &&
+            typeof report.inspector === "string" && Array.isArray(report.answers) &&
+            report.answers.length === items.length &&
+            report.answers.every(answer => answer === "yes" || answer === "no")
+          );
+          if (!validReports.length) {
+            showToast("No valid classroom reports were found in that backup.");
+            return;
+          }
+          const current = loadReports();
+          const existingIds = new Set(current.map(report => report.id));
+          const newReports = validReports.filter(report => !existingIds.has(report.id));
+          if (!newReports.length) {
+            showToast("Those reports are already saved on this device.");
+            return;
+          }
+          if (saveReports([...newReports, ...current])) {
+            renderHistory();
+            showToast(`${newReports.length} report${newReports.length === 1 ? "" : "s"} restored.`);
+          }
+        } catch (error) {
+          console.error("Could not import classroom report backup.", error);
+          showToast(`Couldn’t read that backup. Choose a valid ${applicationName} JSON file.`);
+        } finally {
+          input.value = "";
+        }
+      }
+      startApp();
+    })();
+  </script>
+</body>
+</html>
